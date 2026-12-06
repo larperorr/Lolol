@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>larpfuscator.</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+:root{
+  --background: #000000; --foreground: #ffffff; --card:#121212; --popover:#161616;
+  --primary:#e8bf3c; --primary-foreground:#231a04; --secondary:#1e1e1e; --muted:#161616;
+  --muted-foreground:#b9b9b9; --accent:#202020; --border:#2c2c2c; --destructive:#d98a7a;
+  --editor:#0a0a0a; --source-surface:#0d0d0d; --subtle:#8a8a8a; --code-text:#f0f0f0;
+  --code-keyword:#c2a6e0; --code-string:#e3c76b; --code-number:#dcc08a; --code-builtin:#9fd0cf;
+  --success-tint: rgba(232,191,60,.1); --error-tint: rgba(217,138,122,.08);
+  --gold:#e8bf3c; --gold-foreground:#231a04;
+  --font-sans: 'Segoe UI', system-ui, sans-serif; --font-mono: 'Consolas','SFMono-Regular', monospace;
+}
+*{border-color:var(--border);box-sizing:border-box;}
+[hidden]{display:none!important;}
+body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+button,input,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;background:none;border:none;}
+button:disabled{opacity:.45;cursor:not-allowed;}
+::selection{background:var(--primary);color:var(--primary-foreground);}
+.icon-btn{width:29px;height:29px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted-foreground);border-radius:5px;}
+.icon-btn:hover:not(:disabled){background:var(--accent);}
+.icon-btn svg{width:14px;height:14px;}
+.ghost-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px;border-radius:5px;color:var(--muted-foreground);font-size:11px;}
+.ghost-btn:hover:not(:disabled){background:var(--accent);color:var(--foreground);}
+.ghost-btn svg{width:13px;height:13px;}
+.app-shell{min-height:100svh;display:flex;flex-direction:column;}
+.app-header{height:72px;padding:0 4.5%;display:flex;align-items:center;gap:22px;border-bottom:1px solid var(--border);}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--foreground);font-size:20px;font-weight:700;}
+.brand img{border-radius:7px;}
+.brand-period{color:var(--primary);}
+.header-divider{width:1px;height:22px;background:var(--border);}
+.header-workspace{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted-foreground);}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:18px;}
+.version{font-family:var(--font-mono);color:var(--subtle);font-size:10px;}
+.workspace-main{width:min(1300px,92%);margin:0 auto;padding:40px 0 0;}
+.workspace-heading{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;flex-wrap:wrap;gap:14px;}
+.eyebrow{font-family:var(--font-mono);font-size:9px;font-weight:500;color:var(--muted-foreground);display:flex;align-items:center;gap:9px;}
+.tiny-square{width:5px;height:5px;background:var(--primary);display:inline-block;}
+h1{margin:12px 0 4px;font-size:36px;line-height:1.2;font-weight:600;}
+.heading-dot{color:var(--primary);}
+.workspace-caption{margin:8px 0 0;color:var(--muted-foreground);font-size:13px;}
+.local-indicator{display:flex;align-items:center;gap:8px;color:var(--muted-foreground);font-family:var(--font-mono);font-size:10px;padding:6px 0;}
+.status-dot{flex-shrink:0;width:5px;height:5px;border-radius:50%;background:var(--primary);display:inline-block;}
+.local-indicator svg{margin-left:8px;color:var(--subtle);width:13px;height:13px;}
+.workbench{overflow:hidden;border:1px solid var(--border);border-radius:7px;background:var(--card);}
+.workbench-toolbar{height:56px;padding:0 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.language-switch{display:flex;gap:3px;padding:3px;border-radius:5px;background:var(--background);border:1px solid var(--border);}
+.language-switch button{height:28px;min-width:72px;color:var(--muted-foreground);font-size:11px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:5px;}
+.language-switch button[aria-pressed=true]{background:var(--secondary);color:var(--foreground);}
+.language-switch button span{font-family:var(--font-mono);color:var(--subtle);font-size:9px;}
+.language-dot{width:4px;height:4px;background:var(--primary);border-radius:50%;}
+.preset-switch{display:flex;gap:3px;padding:3px;border-radius:5px;background:var(--background);border:1px solid var(--border);margin-left:auto;flex-shrink:0;}
+.preset-switch button{height:28px;min-width:58px;color:var(--muted-foreground);font-size:11px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;}
+.preset-switch button[aria-pressed=true]{background:var(--secondary);color:var(--foreground);}
+.preset-desc{color:var(--subtle);font-size:10px;margin:10px 0 0;line-height:1.5;}
+.toolbar-actions{display:flex;align-items:center;gap:6px;}
+.toolbar-separator{height:15px;width:1px;background:var(--border);margin:0 2px;}
+.pane-tabs{display:flex;border-bottom:1px solid var(--border);}
+.pane-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;font-size:12px;font-weight:600;color:var(--muted-foreground);border-bottom:2px solid transparent;}
+.pane-tab svg{width:14px;height:14px;}
+.pane-tab[aria-pressed=true]{color:var(--primary);border-bottom-color:var(--primary);background:var(--accent);}
+.pane-tab:not([aria-pressed=true]):hover{color:var(--foreground);background:var(--accent);}
+.pane-tab .result-state{margin:0;padding:1px 5px;}
+.pane-tab .result-state svg{width:9px;height:9px;}
+.editors-grid{display:block;}
+.editor-pane{min-width:0;background:var(--source-surface);}
+.output-pane{background:var(--editor);}
+.pane-heading{height:46px;display:flex;justify-content:space-between;align-items:center;padding:0 15px;border-bottom:1px solid var(--border);}
+.pane-label{display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;font-weight:500;}
+.pane-label svg{flex-shrink:0;color:var(--muted-foreground);width:14px;height:14px;}
+.file-label{color:var(--subtle);font-family:var(--font-mono);font-size:9px;margin-left:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;}
+.output-actions{display:flex;gap:4px;flex-shrink:0;margin-left:6px;}
+.code-editor{height:380px;position:relative;overflow:hidden;}
+.cm-host{height:100%;}
+.CodeMirror{height:100%!important;background:transparent;font-family:var(--font-mono);font-size:11px;line-height:21px;}
+.cm-s-larp .CodeMirror-gutters{background:transparent;border-right:1px solid var(--border);}
+.cm-s-larp .CodeMirror-linenumber{color:var(--subtle);font-family:var(--font-mono);font-size:10px;padding:0 10px 0 14px;}
+.cm-s-larp{color:var(--code-text);}
+.cm-s-larp .CodeMirror-cursor{border-left:1px solid var(--primary);}
+.cm-s-larp .CodeMirror-selected{background:var(--success-tint)!important;}
+.cm-s-larp .CodeMirror-focused .CodeMirror-selected{background:var(--success-tint)!important;}
+.cm-s-larp .cm-comment{color:var(--subtle);}
+.cm-s-larp .cm-keyword{color:var(--code-keyword);}
+.cm-s-larp .cm-string,.cm-s-larp .cm-string-2{color:var(--code-string);}
+.cm-s-larp .cm-number{color:var(--code-number);}
+.cm-s-larp .cm-builtin,.cm-s-larp .cm-variable-2,.cm-s-larp .cm-variable-3{color:var(--code-builtin);}
+.cm-s-larp .cm-atom{color:var(--code-number);}
+.cm-s-larp .cm-operator,.cm-s-larp .cm-def,.cm-s-larp .cm-variable{color:var(--code-text);}
+.pane-footer{height:32px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;color:var(--subtle);font:9px var(--font-mono);border-top:1px solid var(--border);}
+.footer-separator{margin:0 10px;opacity:.55;}
+.output-footer-label{display:flex;gap:6px;align-items:center;font-size:8px;}
+.mini-dot{width:4px;height:4px;border-radius:50%;background:var(--subtle);}
+.output-empty{height:380px;display:flex;flex-direction:column;justify-content:center;align-items:center;}
+.empty-art{width:80px;height:80px;display:grid;place-items:center;position:relative;margin-bottom:20px;color:var(--subtle);background:repeating-linear-gradient(0deg,transparent,transparent 10px,var(--border) 11px,transparent 12px),repeating-linear-gradient(90deg,transparent,transparent 10px,var(--border) 11px,transparent 12px);}
+.empty-art svg{background:var(--editor);padding:6px;width:36px;height:36px;}
+.art-corner{position:absolute;width:10px;height:10px;border-color:var(--subtle);border-style:solid;}
+.top-left{top:0;left:0;border-width:1px 0 0 1px;}.top-right{top:0;right:0;border-width:1px 1px 0 0;}
+.bottom-left{bottom:0;left:0;border-width:0 0 1px 1px;}.bottom-right{bottom:0;right:0;border-width:0 1px 1px 0;}
+.empty-title{font-size:13px;color:var(--muted-foreground);}
+.empty-meta{font:8px var(--font-mono);color:var(--subtle);margin-top:9px;}
+.is-processing{color:var(--primary);animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.run-bar{display:flex;align-items:center;justify-content:space-between;min-height:72px;border-top:1px solid var(--border);padding:12px 16px;flex-wrap:wrap;gap:10px;}
+.run-status{display:flex;gap:8px;align-items:center;color:var(--muted-foreground);font:10px var(--font-mono);}
+.run-button{min-width:170px;height:40px;padding:0 16px;font-size:12px;font-weight:650;border-radius:4px;background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;gap:8px;}
+.run-button:hover:not(:disabled){filter:brightness(1.08);}
+.run-button svg{width:13px;height:13px;}
+.result-state{color:var(--primary);font:8px var(--font-mono);padding:3px 6px;background:var(--success-tint);border-radius:3px;margin-left:8px;}
+.result-state.is-stale{color:var(--code-number);background:transparent;padding-left:0;}
+.output-stale .code-editor{opacity:.6;}
+.settings-section{padding-top:30px;}
+.section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.section-heading h2{font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;margin:0;}
+.section-slash{color:var(--subtle);font-weight:400;}
+.section-subtitle{color:var(--muted-foreground);font-weight:400;font-size:12px;}
+.settings-count{font:8px var(--font-mono);color:var(--muted-foreground);}
+.settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.setting-item{display:flex;align-items:center;gap:10px;padding:18px 16px;border:1px solid var(--border);border-radius:5px;cursor:pointer;transition:background .2s;}
+.setting-item:hover{background:var(--accent);}
+.setting-number{font:8px var(--font-mono);color:var(--subtle);}
+.setting-item svg{color:var(--muted-foreground);flex-shrink:0;width:17px;height:17px;}
+.setting-title{font-size:11px;}
+.switch{margin-left:auto;flex-shrink:0;width:29px;height:17px;border-radius:999px;background:var(--secondary);position:relative;border:1px solid var(--border);transition:background .15s;}
+.switch[data-state=checked]{background:var(--gold);border-color:var(--gold);}
+.switch span{position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--foreground);transition:transform .15s;}
+.switch[data-state=checked] span{transform:translateX(12px);background:var(--gold-foreground);}
+.workspace-bottom{display:flex;justify-content:space-between;align-items:center;margin:18px 0 42px;flex-wrap:wrap;gap:10px;}
+.workspace-bottom>div{display:flex;align-items:center;gap:8px;color:var(--subtle);font-size:10px;}
+.workspace-bottom svg{width:14px;height:14px;}
+.syntax-note{color:var(--subtle);font:8px var(--font-mono);}
+.syntax-note span{margin:0 6px;}
+.app-footer{width:92%;margin:auto auto 0;min-height:70px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 0;}
+.app-footer>div{display:flex;align-items:center;gap:16px;}
+.footer-brand{font-size:12px;font-weight:650;color:var(--muted-foreground);}
+.footer-credit{color:var(--subtle);font-size:10px;}
+.footer-signoff{display:flex;align-items:center;gap:8px;color:var(--subtle);font:9px var(--font-mono);}
+.footer-signoff svg{width:13px;height:13px;}
+.error-message{margin-top:14px;display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--destructive);background:var(--error-tint);border-radius:5px;color:var(--destructive);font-size:12px;}
+.error-message svg{flex-shrink:0;margin-top:2px;width:16px;height:16px;}
+.error-message p{font-family:var(--font-mono);font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0;}
+.error-message button{margin-left:auto;flex-shrink:0;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20;}
+.overlay[hidden]{display:none;}
+.privacy-dialog{max-width:460px;width:100%;background:var(--popover);border:1px solid var(--border);border-radius:9px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.4);}
+.privacy-dialog h3{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:16px;}
+.privacy-dialog h3 svg{color:var(--primary);width:18px;height:18px;}
+.privacy-dialog p{font-size:13px;line-height:1.6;color:var(--foreground);margin:0 0 10px;}
+.privacy-note{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--primary);padding:14px 0;border-top:1px solid var(--border);margin-top:4px;}
+.privacy-note svg{flex-shrink:0;width:15px;height:15px;}
+.solid-btn{height:36px;padding:0 16px;border-radius:5px;background:var(--primary);color:var(--primary-foreground);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:7px;}
+@media (max-width:700px){
+  .app-header{height:62px;gap:12px;}.brand{font-size:18px;}.header-divider,.header-workspace,.version{display:none;}
+  .workspace-main{padding-top:28px;}h1{font-size:28px;}
+  .code-editor{height:320px;}.output-empty{height:280px;}.output-pane .code-editor{height:280px;}
+  .settings-grid{grid-template-columns:1fr;}
+  .run-bar{justify-content:center;}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <span class="brand"><svg width="30" height="30" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#e8bf3c"/><path d="M26 19 13 32l13 13M38 19l13 13-13 13M36 15l-8 34" fill="none" stroke="#231a04" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"/></svg><span>larpfuscator<span class="brand-period">.</span></span></span>
+    <div class="header-divider"></div>
+    <span class="header-workspace">Workspace</span>
+    <div class="header-right"><span class="version">v1.0.0 · web</span>
+      <button class="ghost-btn" id="privacyBtn" style="color:var(--muted-foreground)"><span data-icon="shield"></span> Privasi <span data-icon="arrowUpRight"></span></button>
+    </div>
+  </header>
+
+  <main class="workspace-main">
+    <div class="workspace-heading">
+      <div>
+        <div class="eyebrow"><span class="tiny-square"></span> DEVLARP / TOOLS › 001</div>
+        <h1>Larpfuscator<span class="heading-dot">.</span></h1>
+        <p class="workspace-caption">Luau VM obfuscation workspace</p>
+      </div>
+      <div class="local-indicator"><span class="status-dot"></span><span>100% client-side</span><span data-icon="lock"></span></div>
+    </div>
+
+    <section class="workbench">
+      <div class="workbench-toolbar">
+        <div class="language-switch">
+          <button id="langLua" aria-pressed="false">Lua <span>5.1</span></button>
+          <button id="langLuau" aria-pressed="true">Luau <span class="language-dot"></span></button>
+        </div>
+        <div class="toolbar-actions">
+          <button class="ghost-btn" id="exampleBtn"><span data-icon="rotate"></span> <span>Contoh kode</span></button>
+          <span class="toolbar-separator"></span>
+          <button class="ghost-btn" id="uploadBtn"><span data-icon="upload"></span> <span>Buka berkas</span></button>
+        </div>
+        <input type="file" id="fileInput" accept=".lua,.luau" class="sr-only" />
+      </div>
+
+      <div class="pane-tabs">
+        <button class="pane-tab" id="tabSource" aria-pressed="true"><span data-icon="fileCode"></span><span>Kode sumber</span></button>
+        <button class="pane-tab" id="tabOutput" aria-pressed="false"><span data-icon="braces"></span><span>Hasil</span><span class="result-state" id="resultStateTab" hidden></span></button>
+      </div>
+      <div class="editors-grid">
+        <section class="editor-pane source-pane" id="sourcePane">
+          <div class="pane-heading">
+            <div class="pane-label"><span data-icon="fileCode"></span><span>Kode sumber</span><span class="file-label" id="filenameLabel">untitled.luau</span></div>
+            <button class="icon-btn" id="clearBtn" title="Hapus kode sumber"><span data-icon="trash"></span></button>
+          </div>
+          <div class="code-editor">
+            <div class="cm-host" id="srcEditorHost"></div>
+          </div>
+          <div class="pane-footer"><span id="srcMeta">1 baris / 0 B</span><span>UTF-8</span></div>
+        </section>
+        <section class="editor-pane output-pane" id="outputPane">
+          <div class="pane-heading">
+            <div class="pane-label"><span data-icon="braces"></span><span>Hasil</span><span class="result-state" id="resultState" hidden></span></div>
+            <div class="output-actions">
+              <button class="icon-btn" id="copyBtn" title="Salin hasil" disabled><span data-icon="copy"></span></button>
+              <button class="icon-btn" id="downloadBtn" title="Unduh hasil" disabled><span data-icon="download"></span></button>
+            </div>
+          </div>
+          <div id="outputEmpty" class="output-empty">
+            <div class="empty-art" id="emptyArt"><span class="art-corner top-left"></span><span class="art-corner top-right"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9 3H6a2 2 0 0 0-2 2v3m0 8v3a2 2 0 0 0 2 2h3m8-18h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3"/></svg><span class="art-corner bottom-left"></span><span class="art-corner bottom-right"></span></div>
+            <span class="empty-title" id="emptyTitle">Menunggu hasil</span>
+            <span class="empty-meta" id="emptyMeta">OUTPUT / READY WHEN YOU ARE</span>
+          </div>
+          <div class="code-editor" id="outWrap" hidden>
+            <div class="cm-host" id="outEditorHost"></div>
+          </div>
+          <div class="pane-footer"><span id="outMeta">0 B / — ms</span><span class="output-footer-label"><span class="mini-dot"></span><span id="outStatus">STANDBY</span></span></div>
+        </section>
+      </div>
+
+      <div class="run-bar">
+        <div class="run-status" role="status"><span class="status-dot" id="runDot"></span><span id="runText">Siap memproses</span></div>
+        <button class="run-button" id="runBtn"><span data-icon="play"></span> Obfuscate <span data-icon="arrowRight"></span></button>
+      </div>
+    </section>
+
+    <div role="alert" class="error-message" id="errorBox" hidden><span data-icon="alert"></span><div><strong>Proses tidak selesai</strong><p id="errorText"></p></div><button class="icon-btn" id="errorClose"><span data-icon="x"></span></button></div>
+
+    <section class="settings-section">
+      <div class="section-heading"><h2>Konfigurasi<span class="section-slash">/</span><span class="section-subtitle">VM Virtualization</span></h2><span class="settings-count" id="activeCount">MEDIUM · 02 AKTIF</span></div>
+      <div class="settings-grid">
+        <div class="setting-item" style="cursor:default"><span class="setting-number">01</span><span data-icon="shield"></span><span class="setting-title">Preset VM</span><div class="preset-switch"><button id="presetLight" aria-pressed="false">Light</button><button id="presetMedium" aria-pressed="true">Medium</button><button id="presetMaximum" aria-pressed="false">Maximum</button></div></div>
+        <label class="setting-item"><span class="setting-number">02</span><span data-icon="minimize"></span><span class="setting-title">Minifikasi VM</span><button class="switch" id="swMinify" data-state="checked"><span></span></button></label>
+        <label class="setting-item"><span class="setting-number">03</span><span data-icon="fingerprint"></span><span class="setting-title">Enkripsi string</span><button class="switch" id="swEncode" data-state="checked"><span></span></button></label>
+      </div>
+      <p class="preset-desc">Light = cepat &amp; ringan · Medium = seimbang (default) · Maximum = proteksi penuh (AZT envelope + cipher 3-pass). Komentar selalu hilang di output VM. Semua proses 100% di browser, tanpa unggahan.</p>
+    </section>
+    <div class="workspace-bottom"><div><span data-icon="shield"></span><span>Tanpa unggahan. Tanpa penyimpanan.</span></div><span class="syntax-note">LUA 5.1 <span>·</span> LUAU</span></div>
+  </main>
+  <footer class="app-footer"><div><span class="footer-brand">larpfuscator.</span><span class="footer-credit">Crafted by DevLarp</span></div><span class="footer-signoff"><span class="status-dot"></span> Lokal, dari awal hingga akhir <span data-icon="arrowUpRight"></span></span></footer>
+</div>
+
+<div class="overlay" id="privacyOverlay" hidden>
+  <div class="privacy-dialog">
+    <h3><span data-icon="shield"></span> Privasi kode Anda</h3>
+    <p>Kode diproses hanya di browser perangkat Anda, tanpa diunggah atau disimpan permanen. Kode sumber tidak dijalankan. Menutup atau memuat ulang halaman akan menghapus kode dan hasil.</p>
+    <p style="color:var(--muted-foreground);font-size:12px;">Engine penuh Larpfuscator berjalan di browser: Lexer → Parser Luau → Compiler VM → proteksi → VM Luau standalone. Interpolasi backtick Luau didukung. Nama variabel/API dipertahankan sebagai global seperti di Roblox.</p>
+    <div class="privacy-note"><span data-icon="lock"></span><span>Pengaburan bukan enkripsi dan tetap dapat dianalisis.</span></div>
+    <button class="solid-btn" id="privacyOk">Mengerti <span data-icon="check"></span></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/lua/lua.min.js"></script>
+<script type="module">
+import { obfuscateLuau } from './luau/index.js';
+
+const examples = {
+  luau: `-- Larpfuscator · Luau\n-- Kode tetap berada di perangkat Anda.\n\ntype Player = { name: string, level: number }\n\nlocal function welcome(player: Player): string\n    local message = "Hello, " .. player.name\n    print(message)\n    return message\nend\n\nlocal player: Player = {\n    name = "DevLarp",\n    level = 10,\n}\n\nwelcome(player)`,
+  lua: `-- Larpfuscator · Lua 5.1\n-- Kode tetap berada di perangkat Anda.\n\nlocal function welcome(name)\n    local message = "Hello, " .. name\n    print(message)\n    return message\nend\n\nlocal players = { "DevLarp", "World" }\n\nfor _, name in ipairs(players) do\n    welcome(name)\nend`,
+};
+
+/* ---------- Obfuscation engine: Larpfuscator VM (luau/index.js) ---------- */
+function obfuscate(source, options) {
+  const start = performance.now();
+  if (!source.trim()) throw new Error('Kode sumber masih kosong.');
+  const result = obfuscateLuau(source, {
+    preset: options.preset || 'medium',
+    minify: options.minify !== false,
+    encryptStrings: options.encodeStrings !== false,
+  });
+  const encoder = new TextEncoder();
+  return { code: result.code, inputBytes: encoder.encode(source).length, outputBytes: encoder.encode(result.code).length, duration: performance.now() - start, preset: result.preset, seed: result.seed };
+}
+
+/* ---------- Icon set (inline line-style SVGs, no emoji) ---------- */
+const ICONS = {
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  rotate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 20v-5h5"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+  fileCode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M13 3v5h5"/><path d="M9.5 13.5 8 15l1.5 1.5M14.5 13.5 16 15l-1.5 1.5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-9 0 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>',
+  braces: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.3-.5 2-2 2 1.5 0 2 .7 2 2v2c0 2 1 3 3 3"/><path d="M16 4c2 0 3 1 3 3v2c0 1.3.5 2 2 2-1.5 0-2 .7-2 2v2c0 2-1 3-3 3"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 19h16"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6 4l14 8-14 8z"/></svg>',
+  square: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
+  arrowRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  arrowUpRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>',
+  messageOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M21 15a2 2 0 0 1-2 2H9l-4 4V6c0-.4.1-.7.3-1"/><path d="M7.1 4H19a2 2 0 0 1 2 2v9.9"/></svg>',
+  minimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>',
+  fingerprint: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7c0 3 1 5 1 7M12 3a7 7 0 0 1 7 7c0 1.5-.1 2.6-.3 3.6M8.5 10a3.5 3.5 0 0 1 7 0c0 4-1.5 7-2.5 9M11 20c1.5-2.5 2.5-5 2.5-8a2 2 0 0 0-4 0c0 2 .3 3.5 1 5"/></svg>',
+  code2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 3H6a2 2 0 0 0-2 2v3m0 8v3a2 2 0 0 0 2 2h3m8-18h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3"/></svg>',
+  loader: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>',
+};
+document.querySelectorAll('[data-icon]').forEach((node) => { node.innerHTML = ICONS[node.getAttribute('data-icon')] || ''; node.style.display = 'inline-flex'; });
+
+/* ---------- App state & wiring ---------- */
+const byteSize = (size) => size < 1024 ? `${size} B` : `${(size / 1024).toFixed(2)} KB`;
+const state = {
+  language: 'luau',
+  preset: 'medium', minify: true, encodeStrings: true,
+  source: examples.luau, filename: 'untitled.luau',
+  result: null, signature: '', busy: false,
+};
+
+const el = (id) => document.getElementById(id);
+const outWrap = el('outWrap'), outputEmpty = el('outputEmpty');
+const sourcePane = el('sourcePane'), outputPane = el('outputPane');
+
+const cmShared = { theme: 'larp', lineNumbers: true, lineWrapping: true, tabSize: 4, indentUnit: 4,
+  mode: 'lua', viewportMargin: 10, extraKeys: { Tab: (cm) => cm.replaceSelection('    ', 'end') } };
+const srcCM = CodeMirror(el('srcEditorHost'), { ...cmShared, value: state.source });
+const outCM = CodeMirror(el('outEditorHost'), { ...cmShared, value: '', readOnly: true });
+
+function setActiveTab(tab) {
+  state.activeTab = tab;
+  el('tabSource').setAttribute('aria-pressed', tab === 'source');
+  el('tabOutput').setAttribute('aria-pressed', tab === 'output');
+  sourcePane.hidden = tab !== 'source';
+  outputPane.hidden = tab !== 'output';
+  if (tab === 'source') requestAnimationFrame(() => srcCM.refresh());
+  else requestAnimationFrame(() => outCM.refresh());
+}
+el('tabSource').addEventListener('click', () => setActiveTab('source'));
+el('tabOutput').addEventListener('click', () => setActiveTab('output'));
+
+function currentSignature() { return JSON.stringify([state.source, { language: state.language, preset: state.preset, minify: state.minify, encodeStrings: state.encodeStrings }]); }
+function isStale() { return state.result !== null && state.result.signature !== currentSignature(); }
+
+function renderSource() {
+  el('srcMeta').textContent = `${state.source.split('\n').length} baris / ${byteSize(new TextEncoder().encode(state.source).length)}`;
+  el('filenameLabel').textContent = state.filename;
+}
+function renderOutput() {
+  const stale = isStale();
+  el('outputPane').classList.toggle('output-stale', stale);
+  const resultState = el('resultState'), resultStateTab = el('resultStateTab');
+  if (state.result) {
+    resultState.hidden = false; resultState.textContent = stale ? 'Perlu diproses ulang' : 'Selesai';
+    resultState.classList.toggle('is-stale', stale);
+    resultStateTab.hidden = false; resultStateTab.innerHTML = stale ? '!' : ICONS.check;
+    resultStateTab.classList.toggle('is-stale', stale);
+    outputEmpty.hidden = true; outWrap.hidden = false;
+    if (outCM.getValue() !== state.result.code) outCM.setValue(state.result.code);
+    if (!outputPane.hidden) requestAnimationFrame(() => outCM.refresh());
+    el('outMeta').textContent = `${byteSize(state.result.outputBytes)}${stale ? ' / hasil sebelumnya' : ''} / ${state.result.duration.toFixed(0)} ms`;
+  } else {
+    resultState.hidden = true; resultStateTab.hidden = true; outputEmpty.hidden = false; outWrap.hidden = true;
+    el('outMeta').textContent = '0 B / — ms';
+  }
+  el('outStatus').textContent = state.busy ? 'PROCESSING' : state.result && !stale ? 'COMPLETE' : 'STANDBY';
+  el('copyBtn').disabled = !state.result || stale || state.busy;
+  el('downloadBtn').disabled = !state.result || stale || state.busy;
+  el('emptyTitle').textContent = state.busy ? 'Memproses kode' : 'Menunggu hasil';
+  el('emptyMeta').textContent = state.busy ? 'LUA ENGINE / RUNNING' : 'OUTPUT / READY WHEN YOU ARE';
+  el('runText').textContent = state.busy ? 'Memproses secara lokal…' : stale ? 'Sumber atau pengaturan berubah' : state.result ? 'Pengaburan selesai' : 'Siap memproses';
+  el('runBtn').innerHTML = state.busy ? `${ICONS.square} Batalkan` : `${ICONS.play} Obfuscate ${ICONS.arrowRight}`;
+  el('runBtn').disabled = !state.source.trim();
+  el('emptyArt').innerHTML = `<span class="art-corner top-left"></span><span class="art-corner top-right"></span>${state.busy ? ICONS.loader : ICONS.code2}<span class="art-corner bottom-left"></span><span class="art-corner bottom-right"></span>`;
+  el('emptyArt').querySelector('svg').classList.toggle('is-processing', state.busy);
+}
+function showError(msg) { el('errorText').textContent = msg; el('errorBox').hidden = false; }
+function hideError() { el('errorBox').hidden = true; }
+
+function run() {
+  if (!state.source.trim() || state.busy) return;
+  state.busy = true; hideError(); renderOutput();
+  setTimeout(() => {
+    try {
+      const options = { preset: state.preset, minify: state.minify, encodeStrings: state.encodeStrings };
+      const r = obfuscate(state.source, options);
+      state.result = { ...r, signature: currentSignature() };
+    } catch (e) {
+      showError(e instanceof Error ? (e.format ? e.format() : e.message) : 'Kode tidak dapat diproses.');
+    }
+    state.busy = false; renderOutput();
+  }, 120);
+}
+el('runBtn').addEventListener('click', () => { if (!state.busy) { setActiveTab('output'); run(); } });
+
+srcCM.on('change', () => { state.source = srcCM.getValue(); renderSource(); renderOutput(); });
+
+function setLanguage(lang) {
+  if (state.busy) return;
+  state.language = lang;
+  el('langLua').setAttribute('aria-pressed', lang === 'lua');
+  el('langLuau').setAttribute('aria-pressed', lang === 'luau');
+  if (state.source === examples.lua || state.source === examples.luau) { state.source = examples[lang]; srcCM.setValue(state.source); }
+  state.filename = state.filename.replace(/\.(lua|luau)$/i, `.${lang}`);
+  hideError(); renderSource(); renderOutput();
+}
+el('langLua').addEventListener('click', () => setLanguage('lua'));
+el('langLuau').addEventListener('click', () => setLanguage('luau'));
+
+el('exampleBtn').addEventListener('click', () => {
+  if (state.busy) return;
+  state.source = examples[state.language]; srcCM.setValue(state.source);
+  state.filename = `untitled.${state.language}`; hideError(); renderSource(); renderOutput();
+});
+el('clearBtn').addEventListener('click', () => {
+  if (state.busy || !state.source) return;
+  state.source = ''; srcCM.setValue(''); hideError(); renderSource(); renderOutput();
+});
+el('uploadBtn').addEventListener('click', () => el('fileInput').click());
+el('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0]; e.target.value = '';
+  if (!file) return;
+  if (!/\.(lua|luau)$/i.test(file.name)) { showError('Pilih berkas .lua atau .luau.'); return; }
+  try {
+    const text = await file.text();
+    state.source = text; state.filename = file.name;
+    state.language = /\.luau$/i.test(file.name) ? 'luau' : 'lua';
+    el('langLua').setAttribute('aria-pressed', state.language === 'lua');
+    el('langLuau').setAttribute('aria-pressed', state.language === 'luau');
+    srcCM.setValue(state.source); hideError(); renderSource(); renderOutput();
+  } catch { showError('Berkas tidak dapat dibaca. Coba pilih kembali.'); }
+});
+
+function updateActiveCount() {
+  const count = ['minify', 'encodeStrings'].filter((k) => state[k]).length;
+  el('activeCount').textContent = `${state.preset.toUpperCase()} · ${String(count).padStart(2, '0')} AKTIF`;
+}
+function toggleSwitch(btn, key) {
+  btn.addEventListener('click', () => {
+    if (state.busy) return;
+    state[key] = !state[key];
+    btn.setAttribute('data-state', state[key] ? 'checked' : 'unchecked');
+    updateActiveCount();
+    renderOutput();
+  });
+}
+toggleSwitch(el('swMinify'), 'minify');
+toggleSwitch(el('swEncode'), 'encodeStrings');
+
+function setPreset(p) {
+  if (state.busy) return;
+  state.preset = p;
+  el('presetLight').setAttribute('aria-pressed', p === 'light');
+  el('presetMedium').setAttribute('aria-pressed', p === 'medium');
+  el('presetMaximum').setAttribute('aria-pressed', p === 'maximum');
+  updateActiveCount();
+  renderOutput();
+}
+el('presetLight').addEventListener('click', () => setPreset('light'));
+el('presetMedium').addEventListener('click', () => setPreset('medium'));
+el('presetMaximum').addEventListener('click', () => setPreset('maximum'));
+
+el('copyBtn').addEventListener('click', async () => {
+  if (!state.result || isStale()) return;
+  try { await navigator.clipboard.writeText(state.result.code); const b = el('copyBtn'); b.innerHTML = ICONS.check; setTimeout(() => (b.innerHTML = ICONS.copy), 1500); }
+  catch { showError('Akses papan klip ditolak. Salin langsung dari editor hasil atau unduh berkas.'); }
+});
+el('downloadBtn').addEventListener('click', () => {
+  if (!state.result || isStale()) return;
+  const url = URL.createObjectURL(new Blob([state.result.code], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = `${state.filename.replace(/\.(lua|luau)$/i, '')}.obfuscated.${state.language}`;
+  link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+el('errorClose').addEventListener('click', hideError);
+el('privacyBtn').addEventListener('click', () => (el('privacyOverlay').hidden = false));
+el('privacyOk').addEventListener('click', () => (el('privacyOverlay').hidden = true));
+el('privacyOverlay').addEventListener('click', (e) => { if (e.target.id === 'privacyOverlay') el('privacyOverlay').hidden = true; });
+
+setActiveTab('source');
+updateActiveCount();
+renderSource(); renderOutput();
+</script>
+</body>
+</html>
